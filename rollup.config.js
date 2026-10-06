@@ -149,7 +149,10 @@ export default [
                 }"`,
             }),
             copy({
-                targets: [{ src: ["./example/*", '!./example/*.html', '!./example/index.js', '!./example/dist'], dest: exampleDist }],
+                targets: [
+                    { src: ["./example/*", '!./example/*.html', '!./example/index.js', '!./example/dist'], dest: exampleDist },
+                    { src: "./example/checkout-testing.html", dest: exampleDist },
+                ],
             }),
             htmlTemplate({
                 template: "example/index.html",
