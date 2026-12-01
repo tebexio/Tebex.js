@@ -81,17 +81,20 @@ declare module "zoid" {
         {
             type: PropTypes;
             required: boolean;
+            sendToChild?: boolean;
         }
     >;
+
+    export type ZoidDimensions = {
+        width: string;
+        height: string;
+    };
 
     export type ComponentConfig = {
         tag: string;
         url: string | ((props: ComponentProps) => string);
         props?: ComponentProps;
-        dimensions?: {
-            width: string | number;
-            height: string | number;
-        };
+        dimensions?: ZoidDimensions | ((args: { props: Record<string, any> }) => ZoidDimensions);
         autoResize?: {
             width?: boolean;
             height?: boolean;

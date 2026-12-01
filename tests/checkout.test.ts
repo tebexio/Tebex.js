@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
 import { destroy } from "zoid"; 
 
-import Checkout from "../src/checkout";
+import Checkout, { type CheckoutZoidProps } from "../src/checkout";
 import { __clearGlobalLightboxOpen } from "../src/components/lightbox";
 import * as navigateUtils from "../src/utils/navigate";
 
@@ -715,6 +715,124 @@ describe("Checkout", () => {
             expect(iframe).not.toBeNull();
             expect(style.width).toEqual("123px");
             expect(style.height).toEqual("456px");
+        });
+
+        test("Can be called repeatedly, reusing one component and applying each call's dimensions", async () => {
+            const first = document.createElement("div");
+            const second = document.createElement("div");
+            document.body.append(first, second);
+
+            checkout.init({ ident: __TEST_BASKET_IDENT__ });
+            await checkout.render(first, 123, 456, false);
+            const factory = checkout.componentFactory;
+            checkout.destroy();
+            await checkout.render(second, 321, 654, false);
+
+            expect(checkout.componentFactory).toBe(factory);
+            const iframe = second.querySelector<HTMLIFrameElement>("iframe");
+            expect(iframe).not.toBeNull();
+            expect(getComputedStyle(iframe).width).toEqual("321px");
+            expect(getComputedStyle(iframe).height).toEqual("654px");
+        });
+
+        test("Closes the previous render when called again without destroy()", async () => {
+            const first = document.createElement("div");
+            const second = document.createElement("div");
+            document.body.append(first, second);
+            const events: string[] = [];
+
+            checkout.init({ ident: __TEST_BASKET_IDENT__ });
+            checkout.on("open", () => events.push("open"));
+            checkout.on("close", () => events.push("close"));
+            await checkout.render(first, 123, 456, false);
+            await checkout.render(second, 321, 654, false);
+
+            await vi.waitFor(() => expect(first.querySelector("iframe")).toBeNull());
+            expect(getComputedStyle(second.querySelector("iframe")).width).toEqual("321px");
+            expect(events).toEqual(["open", "close", "open"]);
+            expect(checkout.isOpen).toBe(true);
+        });
+
+        test("Hides the lightbox when called after launch()", async () => {
+            const el = document.createElement("div");
+            document.body.appendChild(el);
+            const closeSpy = vi.fn();
+
+            checkout.init({ ident: __TEST_BASKET_IDENT__, popupOnMobile: true });
+            checkout.on("close", closeSpy);
+            await checkout.launch();
+            await checkout.render(el, 123, 456, false);
+
+            expect(document.body.querySelector(".tebex-js-lightbox")).toBeNull();
+            expect(el.querySelector("iframe")).not.toBeNull();
+            expect(closeSpy).toHaveBeenCalledOnce();
+            expect(checkout.isOpen).toBe(true);
+        });
+
+        test("A close request from a replaced instance leaves the current one open", async () => {
+            const first = document.createElement("div");
+            const second = document.createElement("div");
+            const third = document.createElement("div");
+            document.body.append(first, second, third);
+
+            checkout.init({ ident: __TEST_BASKET_IDENT__ });
+            await checkout.render(first, 123, 456, false);
+
+            const factory = checkout.componentFactory;
+            const instanceProps: CheckoutZoidProps[] = [];
+            checkout.componentFactory = (props) => {
+                instanceProps.push(props);
+                return factory(props);
+            };
+
+            await checkout.render(second, 123, 456, false);
+            await checkout.render(third, 123, 456, false);
+            const current = checkout.zoid;
+            const closeSpy = vi.fn();
+            checkout.on("close", closeSpy);
+
+            await instanceProps[0].onClosePopup();
+
+            expect(checkout.zoid).toBe(current);
+            expect(checkout.isOpen).toBe(true);
+            expect(closeSpy).not.toHaveBeenCalled();
+            expect(third.querySelector("iframe")).not.toBeNull();
+        });
+
+        test("Throws if width or height is missing or invalid", async () => {
+            const el = document.createElement("div");
+            document.body.appendChild(el);
+
+            checkout.init({ ident: __TEST_BASKET_IDENT__ });
+            await expect(checkout.render(el, undefined, 456, false)).rejects.toThrow("invalid width");
+            await expect(checkout.render(el, 123, undefined, false)).rejects.toThrow("invalid height");
+            await expect(checkout.render(el, "12em" as any, 456, false)).rejects.toThrow("invalid width");
+        });
+
+        test("Launch after render uses the default dimensions", async () => {
+            const el = document.createElement("div");
+            document.body.appendChild(el);
+
+            checkout.init({ ident: __TEST_BASKET_IDENT__, popupOnMobile: true });
+            await checkout.render(el, 123, 456, false);
+            checkout.destroy();
+            await checkout.launch();
+
+            const iframe = checkout.lightbox.holder.querySelector<HTMLIFrameElement>("iframe");
+            expect(getComputedStyle(iframe).width).toEqual("800px");
+            expect(getComputedStyle(iframe).height).toEqual("760px");
+        });
+
+        test("Launch closes an embedded render when called without destroy()", async () => {
+            const el = document.createElement("div");
+            document.body.appendChild(el);
+
+            checkout.init({ ident: __TEST_BASKET_IDENT__, popupOnMobile: true });
+            await checkout.render(el, 123, 456, false);
+            await checkout.launch();
+
+            await vi.waitFor(() => expect(el.querySelector("iframe")).toBeNull());
+            expect(checkout.lightbox.holder.querySelector("iframe")).not.toBeNull();
         });
 
         // TODO: This test hangs because of the window spy
