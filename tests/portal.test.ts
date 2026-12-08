@@ -539,6 +539,23 @@ describe("Portal", () => {
             expect(style.height).toEqual("456px");
         });
 
+        test("Can be called repeatedly, reusing one component and closing the previous render", async () => {
+            const first = document.createElement("div");
+            const second = document.createElement("div");
+            document.body.append(first, second);
+
+            portal.init({ token: "test-token" });
+            await portal.render(first, 123, 456, false);
+            const factory = portal.componentFactory;
+            await portal.render(second, 321, 654, false);
+
+            expect(portal.componentFactory).toBe(factory);
+            await vi.waitFor(() => expect(first.querySelector("iframe")).toBeNull());
+            const iframe = second.querySelector<HTMLIFrameElement>("iframe");
+            expect(getComputedStyle(iframe).width).toEqual("321px");
+            expect(getComputedStyle(iframe).height).toEqual("654px");
+        });
+
         test("Can render content as a popup in a new window", async () => {
             const spy = vi.spyOn(window, "open");
             const el = document.createElement("div");

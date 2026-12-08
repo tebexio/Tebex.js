@@ -1,6 +1,7 @@
 import zoid, { 
     type ZoidComponent,
     type ZoidComponentInstance,
+    type ZoidDimensions,
 } from "zoid";
 
 import {
@@ -34,11 +35,11 @@ import {
     withTimeout,
     isNumber,
     err,
+    toZoidDimensions,
 } from "./utils";
 import { navigate } from "./utils/navigate";
 
-const DEFAULT_WIDTH = "800px";
-const DEFAULT_HEIGHT = "760px";
+const DEFAULT_DIMENSIONS: ZoidDimensions = { width: "800px", height: "760px" };
 
 export const THEME_NAMES = [
     "auto",
@@ -168,6 +169,7 @@ export type CheckoutZoidProps = {
     path: string;
     params: string;
     version: string;
+    dimensions: ZoidDimensions;
 };
 
 /**
@@ -195,7 +197,6 @@ export default class Checkout {
     zoid: ZoidComponentInstance = null;
 
     #didRender = false;
-    #dimensions: { width: CssDimension, height: CssDimension } = { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT };
     #onRender: Function;
 
     /**
@@ -286,7 +287,7 @@ export default class Checkout {
             return;
         }
 
-        await this.#createComponentInstance(document.body, true, preOpenedWin ?? undefined);
+        await this.#createComponentInstance(document.body, true, DEFAULT_DIMENSIONS, preOpenedWin);
     }
 
     /**
@@ -298,15 +299,16 @@ export default class Checkout {
         if (!callback)
             assert(this.ident && isString(this.ident), "A basket ident must be set via init() before calling launch() without a callback");
 
-        this.#dimensions = { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT };
+        if (this.isOpen)
+            this.destroy();
 
         // The user is on mobile, launch as a popup in a new window (unless popupOnMobile is false)
-        if (!this.popupOnMobile && isMobile(DEFAULT_WIDTH, DEFAULT_HEIGHT)) {
+        if (!this.popupOnMobile && isMobile(DEFAULT_DIMENSIONS.width, DEFAULT_DIMENSIONS.height)) {
 
             if (callback)
                 await this.#openMobilePopupWithCallback(callback);
             else
-                await this.#createComponentInstance(document.body, true);
+                await this.#createComponentInstance(document.body, true, DEFAULT_DIMENSIONS);
 
             this.isOpen = true;
             this.emitter.emit("open");
@@ -354,12 +356,12 @@ export default class Checkout {
         assert(isInDocument(element), "Target element must already be inserted into the page before it can be used");
         assert(this.ident && isString(this.ident), "The render method must be called after the checkout has been initialized with an ident");
 
-        width = isString(width) ? width : `${ width }px`;
-        height = isString(height) ? height : `${ height }px`;
-        
-        this.#dimensions = { width, height };
-        await this.zoid?.close().catch(() => {});
-        await this.#createComponentInstance(element, popupOnMobile && isMobile(width, height));
+        const dimensions = toZoidDimensions(width, height);
+
+        if (this.isOpen)
+            this.destroy();
+
+        await this.#createComponentInstance(element, popupOnMobile && isMobile(dimensions.width, dimensions.height), dimensions);
         this.isOpen = true;
         this.emitter.emit("open");
     }
@@ -575,7 +577,7 @@ export default class Checkout {
         await showPromise;
 
         // Create the component instance
-        await this.#createComponentInstance(this.lightbox.holder, false);
+        await this.#createComponentInstance(this.lightbox.holder, false, DEFAULT_DIMENSIONS);
 
         this.isOpen = true;
         this.emitter.emit("open");
@@ -585,11 +587,14 @@ export default class Checkout {
         this.componentFactory = zoid.create({
             tag: "tebex-js-checkout-component",
             url: () => this.endpoint + "/" + this.ident,
+            props: {
+                dimensions: { type: "object", required: true, sendToChild: false },
+            },
             autoResize: {
                 width: false,
                 height: false,
             },
-            dimensions: () => this.#dimensions,
+            dimensions: ({ props }) => props.dimensions,
             prerenderTemplate: spinnerRender,
             attributes: {
                 iframe: {
@@ -599,13 +604,13 @@ export default class Checkout {
         });
     }
 
-    async #createComponentInstance(container: HTMLElement, popup: boolean, preOpenedWindow?: Window) {
+    async #createComponentInstance(container: HTMLElement, popup: boolean, dimensions: ZoidDimensions, preOpenedWindow?: Window) {
         const url = new URL(window.location.href);
 
         if (!this.componentFactory)
             this.#createComponentFactory();
 
-        this.zoid = this.componentFactory({
+        const instance: ZoidComponentInstance = this.componentFactory({
             // Pass a pre-opened window so zoid reuses it instead of calling window.open itself.
             // @ts-ignore — `window` is a valid built-in zoid prop but not reflected types
             ...(preOpenedWindow ? { window: preOpenedWindow } : {}),
@@ -620,7 +625,10 @@ export default class Checkout {
                 window.open(url);
             },
             onClosePopup: async () => {
-                await this.zoid.close();
+                await instance.close();
+                if (instance !== this.zoid)
+                    return;
+
                 if (this.lightbox) 
                     await this.lightbox.hide();
                 
@@ -640,9 +648,11 @@ export default class Checkout {
             path: url.pathname,
             params: url.search,
             version: __VERSION__,
+            dimensions,
         });
-    
-        await this.zoid.renderTo(window, container, popup ? "popup" : "iframe");
+
+        this.zoid = instance;
+        await instance.renderTo(window, container, popup ? "popup" : "iframe");
 
         this.#didRender = true;
                 

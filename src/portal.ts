@@ -1,8 +1,8 @@
 import { createNanoEvents, Unsubscribe } from "nanoevents";
 import type { TebexColorConfig, TebexColorDefinition, TebexTheme } from "./common";
 import { Lightbox } from "./components/lightbox";
-import zoid, { ZoidComponent, ZoidComponentInstance } from "zoid";
-import { assert, CssDimension, Implements, isApplePayAvailable, isArray, isBoolean, isInDocument, isMobile, isNonEmptyString, isNullOrUndefined, isObject, isString, warn } from "./utils";
+import zoid, { ZoidComponent, ZoidComponentInstance, ZoidDimensions } from "zoid";
+import { assert, CssDimension, Implements, isApplePayAvailable, isArray, isBoolean, isInDocument, isMobile, isNonEmptyString, isNullOrUndefined, isObject, isString, toZoidDimensions, warn } from "./utils";
 import { spinnerRender } from "./components/spinner";
 
 export const EVENT_NAMES = [
@@ -32,8 +32,7 @@ export const COLOR_NAMES = [
     "field-border",
 ] as const;
 
-const DEFAULT_WIDTH = "800px";
-const DEFAULT_HEIGHT = "760px";
+const DEFAULT_DIMENSIONS: ZoidDimensions = { width: "800px", height: "760px" };
 
 /**
  * Logo configuration for the portal. Can be a single image URL string, or an object with `light` and `dark` properties for theme-specific logos.
@@ -125,6 +124,7 @@ export type PortalZoidProps = {
     path: string;
     params: string;
     version: string;
+    dimensions: ZoidDimensions;
 };
 
 export default class Portal {
@@ -182,8 +182,11 @@ export default class Portal {
      * On desktop, the panel will launch in a "lightbox" mode that covers the screen. On mobile, it will be opened as a new page.
      */
     async launch() {
-        if (!this.popupOnMobile && isMobile(DEFAULT_WIDTH, DEFAULT_HEIGHT)) {
-            await this.#createComponentInstance(document.body, true);
+        if (this.isOpen)
+            this.destroy();
+
+        if (!this.popupOnMobile && isMobile(DEFAULT_DIMENSIONS.width, DEFAULT_DIMENSIONS.height)) {
+            await this.#createComponentInstance(document.body, true, DEFAULT_DIMENSIONS);
             this.isOpen = true;
             this.emitter.emit("open");
             return;
@@ -228,11 +231,12 @@ export default class Portal {
         // Zoid requires that elements are already in the page, otherwise it throws a confusing error.
         assert(isInDocument(element), "Target element must already be inserted into the page before it can be used");
 
-        width = isString(width) ? width : `${ width }px`;
-        height = isString(height) ? height : `${ height }px`;
-        
-        this.#createComponentFactory(width, height);
-        await this.#createComponentInstance(element, popupOnMobile && isMobile(width, height));
+        const dimensions = toZoidDimensions(width, height);
+
+        if (this.isOpen)
+            this.destroy();
+
+        await this.#createComponentInstance(element, popupOnMobile && isMobile(dimensions.width, dimensions.height), dimensions);
         this.isOpen = true;
         this.emitter.emit("open");
     }
@@ -431,24 +435,24 @@ export default class Portal {
         });
 
         await this.lightbox.show();
-        await this.#createComponentInstance(this.lightbox.holder, false);
+        await this.#createComponentInstance(this.lightbox.holder, false, DEFAULT_DIMENSIONS);
 
         this.isOpen = true;
         this.emitter.emit("open");
     }
 
-    #createComponentFactory(width: CssDimension = DEFAULT_WIDTH, height: CssDimension = DEFAULT_HEIGHT) {
+    #createComponentFactory() {
         this.componentFactory = zoid.create({
             tag: "tebex-js-portal-component",
             url: () => this.endpoint,
+            props: {
+                dimensions: { type: "object", required: true, sendToChild: false },
+            },
             autoResize: {
                 width: false,
                 height: false,
             },
-            dimensions: {
-                width,
-                height,
-            },
+            dimensions: ({ props }) => props.dimensions,
             prerenderTemplate: spinnerRender,
             attributes: {
                 iframe: {
@@ -458,13 +462,13 @@ export default class Portal {
         });
     }
 
-    async #createComponentInstance(container: HTMLElement, popup: boolean) {
+    async #createComponentInstance(container: HTMLElement, popup: boolean, dimensions: ZoidDimensions) {
         const url = new URL(window.location.href);
 
         if (!this.componentFactory)
             this.#createComponentFactory();
 
-        this.zoid = this.componentFactory({
+        const instance: ZoidComponentInstance = this.componentFactory({
             token: this.token,
             locale: this.locale,
             colors: this.colors,
@@ -476,7 +480,10 @@ export default class Portal {
                 window.open(url);
             },
             onClosePopup: async () => {
-                await this.zoid.close();
+                await instance.close();
+                if (instance !== this.zoid)
+                    return;
+
                 if (this.lightbox) 
                     await this.lightbox.hide();
                 
@@ -490,9 +497,11 @@ export default class Portal {
             path: url.pathname,
             params: url.search,
             version: __VERSION__,
+            dimensions,
         });
 
-        await this.zoid.renderTo(window, container, popup ? "popup" : "iframe");
+        this.zoid = instance;
+        await instance.renderTo(window, container, popup ? "popup" : "iframe");
 
         this.#didRender = true;
         if (this.#onRender)
