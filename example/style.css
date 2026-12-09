@@ -253,3 +253,23 @@ button, a.button {
     border: 0;
     height: 100%;
 }
+@media (max-width: 991px) {
+    .container {
+        padding: 32px 20px;
+    }
+}
+.panel {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(14, 16, 16, 0.65);
+    backdrop-filter: blur(6px);
+    padding: 20px;
+}
+.panel .config:first-child .form-input,
+.panel .presets:first-child {
+    margin-top: 0;
+}
+.panel .open button,
+.panel .open a.button {
+    margin-bottom: 0;
+}
