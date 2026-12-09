@@ -176,6 +176,8 @@ export default [
                         .map((route) => ({
                             from: `/${route}`,
                             to: `http://localhost:8787/${route}`,
+                            // Basket creation against a local headless API can outlast the 10s proxy default
+                            opts: { http: { requestOptions: { timeout: 30_000 } } },
                         })),
                     // We silence the default rollup server + wrangler console output
                     onListen: (server) => {
