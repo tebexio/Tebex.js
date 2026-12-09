@@ -1,33 +1,44 @@
-let ident = null;
+import {
+    applyCheckoutPreset,
+    checkoutPresets,
+    readCheckoutForm,
+    resolveCheckoutColours,
+    setupCheckoutThemeForm,
+} from "./checkout-theme.js";
 
-window.launchCheckout = function launchCheckout() {
-    const colorInputs = Array.from(document.querySelectorAll(".checkout-demo .color-selections"));
-    const colors = [];
+window.checkoutPresets = checkoutPresets;
 
-    colorInputs.forEach(el => {
-        if (!el.value) return;
-        colors.push({
-            name: el.name,
-            color: el.value,
-        });
-    });
+async function createBasketIdent() {
+    const response = await fetch("/token");
+    const data = await response.json();
+    return data.ident;
+}
 
-    const themeInput = document.querySelector(".checkout-demo .popup-theme");
-    const theme = themeInput?.value ?? "default";
+/**
+ * Launch the checkout with the given theme and colours, also callable from the console.
+ * colors: a preset name from checkoutPresets, or an array of { name, color }
+ */
+async function checkoutTest({ theme = "default", colors = [] } = {}) {
+    const resolvedColours = resolveCheckoutColours(colors);
 
+    Tebex.checkout.destroy();
     Tebex.checkout.init({
-        theme: theme,
-        colors: colors,
+        theme,
+        colors: resolvedColours,
         endpoint: __CHECKOUT_ENDPOINT__,
         defaultPaymentMethod: "paypal",
         launchTimeout: 20_000,
     });
 
-    Tebex.checkout.launch(async () => {
-        const response = await fetch("/token")
-        const data = await response.json();
-        return data.ident;
-    });
+    console.log("checkoutTest", { theme, endpoint: __CHECKOUT_ENDPOINT__, colors: resolvedColours });
+
+    await Tebex.checkout.launch(createBasketIdent);
+}
+
+window.checkoutTest = checkoutTest;
+
+window.launchCheckout = function launchCheckout() {
+    return checkoutTest(readCheckoutForm());
 }
 
 window.launchPortal = function launchPortal() {
@@ -60,6 +71,10 @@ addEventListener("load", function (e) {
         .getElementById("loading-container")
         ?.classList.remove("hide");
     document.getElementById("loading-spinner")?.classList.add("hide");
+
+    setupCheckoutThemeForm();
+    Coloris({ el: "[data-coloris]", alpha: false, format: "auto" });
+    applyCheckoutPreset("midnight");
 
     Tebex.checkout.on("open", () => {
         console.log("checkout opened");

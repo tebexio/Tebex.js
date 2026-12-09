@@ -150,7 +150,7 @@ export default [
             }),
             copy({
                 targets: [
-                    { src: ["./example/*", '!./example/*.html', '!./example/index.js', '!./example/dist'], dest: exampleDist },
+                    { src: ["./example/*", '!./example/*.html', '!./example/index.js', '!./example/checkout-theme.js', '!./example/dist'], dest: exampleDist },
                     { src: "./example/checkout-testing.html", dest: exampleDist },
                 ],
             }),
