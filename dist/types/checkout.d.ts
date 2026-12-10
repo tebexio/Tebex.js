@@ -1,5 +1,5 @@
 /// <reference path="../../src/types/zoid.d.ts" />
-import { type ZoidComponent, type ZoidComponentInstance } from "zoid";
+import { type ZoidComponent, type ZoidComponentInstance, type ZoidDimensions } from "zoid";
 import { type Unsubscribe } from "nanoevents";
 import { type TebexColorConfig, type TebexColorDefinition, type TebexTheme } from "./common";
 import { Lightbox } from "./components/lightbox";
@@ -103,6 +103,7 @@ export type CheckoutZoidProps = {
     path: string;
     params: string;
     version: string;
+    dimensions: ZoidDimensions;
 };
 /**
  * Tebex checkout instance.

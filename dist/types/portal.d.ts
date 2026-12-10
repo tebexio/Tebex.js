@@ -2,7 +2,7 @@
 import { Unsubscribe } from "nanoevents";
 import type { TebexColorConfig, TebexColorDefinition, TebexTheme } from "./common";
 import { Lightbox } from "./components/lightbox";
-import { ZoidComponent, ZoidComponentInstance } from "zoid";
+import { ZoidComponent, ZoidComponentInstance, ZoidDimensions } from "zoid";
 import { CssDimension, Implements } from "./utils";
 export declare const EVENT_NAMES: readonly ["open", "close"];
 export declare const THEME_NAMES: readonly ["auto", "default", "light", "dark"];
@@ -96,6 +96,7 @@ export type PortalZoidProps = {
     path: string;
     params: string;
     version: string;
+    dimensions: ZoidDimensions;
 };
 export default class Portal {
     #private;
