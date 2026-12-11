@@ -93,6 +93,25 @@ describe("Checkout", () => {
             });
         });
 
+        describe("rounded option", () => {
+
+            test("Rounded can be set with rounded option, and defaults to undefined", () => {
+                checkout.init({ ident: "test" });
+                expect(checkout.rounded).toBe(undefined);
+                checkout.init({ ident: "test", rounded: "round" });
+                expect(checkout.rounded).toBe("round");
+            });
+
+            test("Warns if rounded isn't a valid rounded name, and keeps the previous value", () => {
+                const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+                checkout.init({ ident: "test", rounded: "soft" });
+                checkout.init({ ident: "test", rounded: "TEST" as any });
+                expect(spy).toHaveBeenCalledOnce();
+                expect(spy.mock.lastCall[0]).toContain(`invalid rounded option "TEST" - must be one of "sharp", "soft", "round"`);
+                expect(checkout.rounded).toBe("soft");
+            });
+        });
+
         describe("colors option", () => {
 
             test("Colors defaults to empty array", () => {
@@ -701,6 +720,24 @@ describe("Checkout", () => {
             const iframe = el.querySelector<HTMLIFrameElement>("iframe");
             expect(iframe).not.toBeNull();
             expect(iframe.name.startsWith("__zoid__")).toBe(true);
+        });
+
+        test("Passes the rounded option to the checkout component", async () => {
+            const el = document.createElement("div");
+            document.body.appendChild(el);
+
+            checkout.init({ ident: __TEST_BASKET_IDENT__, rounded: "soft" });
+            await checkout.render(el, 123, 456, false);
+
+            const factory = checkout.componentFactory;
+            const instanceProps: CheckoutZoidProps[] = [];
+            checkout.componentFactory = (props) => {
+                instanceProps.push(props);
+                return factory(props);
+            };
+            await checkout.render(el, 123, 456, false);
+
+            expect(instanceProps[0].rounded).toBe("soft");
         });
 
         test("Renders checkout iframe with the given dimensions", async () => {

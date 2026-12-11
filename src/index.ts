@@ -10,7 +10,8 @@ import "./webComponents";
 export const version = __VERSION__;
 
 export type {
-    TebexTheme
+    TebexTheme,
+    TebexRounded
 } from "./common";
 
 /**

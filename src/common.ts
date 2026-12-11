@@ -5,6 +5,12 @@ export const THEME_NAMES = [
     "dark"
 ] as const;
 
+export const ROUNDED_NAMES = [
+    "sharp",
+    "soft",
+    "round"
+] as const;
+
 export const COLOR_NAMES = [
     "primary",
     "secondary",
@@ -24,6 +30,11 @@ export const COLOR_NAMES = [
  * Theme preset for the embedded Tebex UI.
  */
 export type TebexTheme = typeof THEME_NAMES[number];
+
+/**
+ * Corner rounding for the embedded Tebex UI.
+ */
+export type TebexRounded = typeof ROUNDED_NAMES[number];
 
 /**
  * Color name used for theming embedded Tebex UI.

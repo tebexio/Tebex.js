@@ -13,6 +13,8 @@ import {
     type TebexColorConfig,
     type TebexColorDefinition,
     type TebexTheme,
+    type TebexRounded,
+    ROUNDED_NAMES,
 } from "./common";
 
 import { Lightbox } from "./components/lightbox";
@@ -89,6 +91,11 @@ export type CheckoutOptions = {
      */
     theme?: TebexTheme;
     /**
+     * Corner rounding of the Tebex checkout panel UI.
+     * @default undefined
+     */
+    rounded?: TebexRounded;
+    /**
      * Tebex checkout panel UI brand colors.
      * @default []
      */
@@ -158,6 +165,7 @@ export type CheckoutZoidProps = {
     closeOnPaymentComplete: boolean;
     defaultPaymentMethod?: string;
     theme: TebexTheme;
+    rounded?: TebexRounded;
     onOpenWindow: (url: string) => void;
     onClosePopup: () => Promise<void>;
     onPaymentComplete: (e: any) => void;
@@ -180,6 +188,7 @@ export default class Checkout {
     ident?: string;
     locale: string = null;
     theme: TebexTheme = "default";
+    rounded?: TebexRounded = undefined;
     colors: TebexColorDefinition[] = [];
     closeOnClickOutside = false;
     closeOnEsc = false;
@@ -206,6 +215,7 @@ export default class Checkout {
         this.ident = options.ident;
         this.locale = this.#resolveLocale(options) ?? this.locale;
         this.theme = this.#resolveTheme(options) ?? this.theme;
+        this.rounded = this.#resolveRounded(options) ?? this.rounded;
         this.colors = this.#resolveColors(options) ?? this.colors;
         this.popupOnMobile = this.#resolvePopupOnMobile(options) ?? this.popupOnMobile;
         this.endpoint = this.#resolveEndpoint(options) ?? this.endpoint;
@@ -401,6 +411,19 @@ export default class Checkout {
         }
 
         return options.theme;
+    }
+
+    #resolveRounded(options: CheckoutOptions) {
+        if (isNullOrUndefined(options.rounded))
+            return null;
+
+        if (!ROUNDED_NAMES.includes(options.rounded)) {
+            const list = ROUNDED_NAMES.map(n => `"${ n }"`).join(", ");
+            warn(`invalid rounded option "${ options.rounded }" - must be one of ${ list }`);
+            return null;
+        }
+
+        return options.rounded;
     }
 
     #resolveColors(options: CheckoutOptions) {
@@ -621,6 +644,7 @@ export default class Checkout {
             closeOnPaymentComplete: this.closeOnPaymentComplete,
             defaultPaymentMethod: this.defaultPaymentMethod,
             theme: this.theme,
+            rounded: this.rounded,
             onOpenWindow: (url) => {
                 window.open(url);
             },
