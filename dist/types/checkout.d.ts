@@ -1,7 +1,7 @@
 /// <reference path="../../src/types/zoid.d.ts" />
 import { type ZoidComponent, type ZoidComponentInstance, type ZoidDimensions } from "zoid";
 import { type Unsubscribe } from "nanoevents";
-import { type TebexColorConfig, type TebexColorDefinition, type TebexTheme } from "./common";
+import { type TebexColorConfig, type TebexColorDefinition, type TebexTheme, type TebexRounded } from "./common";
 import { Lightbox } from "./components/lightbox";
 import { type CssDimension, type Implements } from "./utils";
 export declare const THEME_NAMES: readonly ["auto", "default", "light", "dark"];
@@ -25,6 +25,11 @@ export type CheckoutOptions = {
      * @default "light"
      */
     theme?: TebexTheme;
+    /**
+     * Corner rounding of the Tebex checkout panel UI.
+     * @default undefined
+     */
+    rounded?: TebexRounded;
     /**
      * Tebex checkout panel UI brand colors.
      * @default []
@@ -92,6 +97,7 @@ export type CheckoutZoidProps = {
     closeOnPaymentComplete: boolean;
     defaultPaymentMethod?: string;
     theme: TebexTheme;
+    rounded?: TebexRounded;
     onOpenWindow: (url: string) => void;
     onClosePopup: () => Promise<void>;
     onPaymentComplete: (e: any) => void;
@@ -113,6 +119,7 @@ export default class Checkout {
     ident?: string;
     locale: string;
     theme: TebexTheme;
+    rounded?: TebexRounded;
     colors: TebexColorDefinition[];
     closeOnClickOutside: boolean;
     closeOnEsc: boolean;

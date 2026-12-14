@@ -18,10 +18,10 @@ export declare const defineTebexCheckout: () => {
         disconnectedCallback(): void;
         attributeChangedCallback(key: string, oldVal: string, newVal: string): void;
         renderFinished(): Promise<void>;
-        "__#42344@#init"(): Promise<void>;
-        "__#42344@#attachClickHandlers": () => void;
-        "__#42344@#updatePopupState"(): void;
-        "__#42344@#updateSize"(): void;
+        "__#4@#init"(): Promise<void>;
+        "__#4@#attachClickHandlers": () => void;
+        "__#4@#updatePopupState"(): void;
+        "__#4@#updateSize"(): void;
         accessKey: string;
         readonly accessKeyLabel: string;
         autocapitalize: string;
