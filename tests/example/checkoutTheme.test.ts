@@ -21,6 +21,11 @@ function fillColour(name: string, value: string) {
     row.querySelector<HTMLInputElement>("input[type=text]").value = value;
 }
 
+function pressedButtonLabels() {
+    return Array.from(document.querySelectorAll(".checkout-demo [aria-pressed=true]"))
+        .map((el) => el.textContent.trim());
+}
+
 function visibleColourNames() {
     return Array.from(document.querySelectorAll<HTMLElement>(".checkout-demo .colour-row"))
         .filter((row) => row.checkVisibility())
@@ -35,17 +40,31 @@ describe("Example checkout theme form", () => {
         document.body.innerHTML = "";
     });
 
-    test("Selects Dark by default and sends no colours", () => {
-        expect(readCheckoutForm()).toEqual({ theme: "dark", colors: [] });
+    test("Selects Dark and Sharp by default and sends no colours", () => {
+        expect(readCheckoutForm()).toEqual({ theme: "dark", rounded: "sharp", colors: [] });
     });
 
     test("Clicking a mode marks only that mode as selected", () => {
         clickButton("Light");
 
-        const pressed = Array.from(document.querySelectorAll(".checkout-demo [aria-pressed=true]"))
-            .map((el) => el.textContent.trim());
-        expect(pressed).toEqual(["Light"]);
+        expect(pressedButtonLabels()).toEqual(["Light", "Sharp"]);
         expect(readCheckoutForm().theme).toBe("light");
+    });
+
+    test("Clicking a corner style marks only that style as selected and sends it", () => {
+        clickButton("Round");
+
+        expect(pressedButtonLabels()).toEqual(["Dark", "Round"]);
+        expect(readCheckoutForm().rounded).toBe("round");
+    });
+
+    test.each(["Dark", "Light", "Custom"])("Shows the corner style buttons in %s mode", (mode) => {
+        clickButton(mode);
+
+        const visibleLabels = Array.from(document.querySelectorAll<HTMLElement>(".checkout-demo [data-rounded]"))
+            .filter((button) => button.checkVisibility())
+            .map((button) => button.textContent.trim());
+        expect(visibleLabels).toEqual(["Sharp", "Soft", "Round"]);
     });
 
     test("Shows only primary and secondary colour inputs, without checkboxes", () => {
@@ -74,6 +93,7 @@ describe("Example checkout theme form", () => {
 
         expect(readCheckoutForm()).toEqual({
             theme: "default",
+            rounded: "sharp",
             colors: [
                 { name: "primary", color: "#8B5CF6" },
                 { name: "surface", color: "#15151F" },

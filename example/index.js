@@ -7,19 +7,20 @@ async function createBasketIdent() {
 }
 
 /**
- * Launch the checkout with the given theme and colours ([{ name, color }]), also callable from the console.
+ * Launch the checkout with the given theme, corner style and colours ([{ name, color }]), also callable from the console.
  */
-async function checkoutTest({ theme = "default", colors = [] } = {}) {
+async function checkoutTest({ theme = "default", rounded, colors = [] } = {}) {
     Tebex.checkout.destroy();
     Tebex.checkout.init({
         theme,
+        rounded,
         colors,
         endpoint: __CHECKOUT_ENDPOINT__,
         defaultPaymentMethod: "paypal",
         launchTimeout: 20_000,
     });
 
-    console.log("checkoutTest", { theme, endpoint: __CHECKOUT_ENDPOINT__, colors });
+    console.log("checkoutTest", { theme, rounded, endpoint: __CHECKOUT_ENDPOINT__, colors });
 
     await Tebex.checkout.launch(createBasketIdent);
 }

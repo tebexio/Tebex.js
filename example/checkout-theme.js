@@ -9,12 +9,18 @@ const THEME_BY_MODE = {
     custom: "default",
 };
 
-function getModeButtons() {
-    return document.querySelectorAll(".checkout-demo [data-mode]");
+function getToggleButtons(key) {
+    return document.querySelectorAll(`.checkout-demo [data-${key}]`);
 }
 
-function getSelectedMode() {
-    return document.querySelector(".checkout-demo [data-mode][aria-pressed=true]").dataset.mode;
+function getSelectedToggle(key) {
+    return document.querySelector(`.checkout-demo [data-${key}][aria-pressed=true]`).dataset[key];
+}
+
+function selectToggle(key, value) {
+    for (const button of getToggleButtons(key)) {
+        button.setAttribute("aria-pressed", String(button.dataset[key] === value));
+    }
 }
 
 function getColourNamesForMode(mode) {
@@ -22,9 +28,7 @@ function getColourNamesForMode(mode) {
 }
 
 function selectMode(mode) {
-    for (const button of getModeButtons()) {
-        button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
-    }
+    selectToggle("mode", mode);
 
     for (const name of CUSTOM_COLOUR_NAMES) {
         getColourRow(name).hidden = mode !== "custom";
@@ -36,7 +40,7 @@ function getColourRow(name) {
 }
 
 export function readCheckoutForm() {
-    const mode = getSelectedMode();
+    const mode = getSelectedToggle("mode");
     const colors = getColourNamesForMode(mode).map((name) => ({
         name,
         color: getColourRow(name).querySelector("input").value.trim(),
@@ -44,6 +48,7 @@ export function readCheckoutForm() {
 
     return {
         theme: THEME_BY_MODE[mode],
+        rounded: getSelectedToggle("rounded"),
         colors,
     };
 }
@@ -65,9 +70,13 @@ function renderCheckoutColourRows() {
 
 export function setupCheckoutThemeForm() {
     renderCheckoutColourRows();
-    selectMode(getSelectedMode());
+    selectMode(getSelectedToggle("mode"));
 
-    for (const button of getModeButtons()) {
+    for (const button of getToggleButtons("mode")) {
         button.addEventListener("click", () => selectMode(button.dataset.mode));
+    }
+
+    for (const button of getToggleButtons("rounded")) {
+        button.addEventListener("click", () => selectToggle("rounded", button.dataset.rounded));
     }
 }
