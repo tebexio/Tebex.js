@@ -1,12 +1,4 @@
-import {
-    applyCheckoutPreset,
-    checkoutPresets,
-    readCheckoutForm,
-    resolveCheckoutColours,
-    setupCheckoutThemeForm,
-} from "./checkout-theme.js";
-
-window.checkoutPresets = checkoutPresets;
+import { readCheckoutForm, setupCheckoutThemeForm } from "./checkout-theme.js";
 
 async function createBasketIdent() {
     const response = await fetch("/token");
@@ -15,22 +7,19 @@ async function createBasketIdent() {
 }
 
 /**
- * Launch the checkout with the given theme and colours, also callable from the console.
- * colors: a preset name from checkoutPresets, or an array of { name, color }
+ * Launch the checkout with the given theme and colours ([{ name, color }]), also callable from the console.
  */
 async function checkoutTest({ theme = "default", colors = [] } = {}) {
-    const resolvedColours = resolveCheckoutColours(colors);
-
     Tebex.checkout.destroy();
     Tebex.checkout.init({
         theme,
-        colors: resolvedColours,
+        colors,
         endpoint: __CHECKOUT_ENDPOINT__,
         defaultPaymentMethod: "paypal",
         launchTimeout: 20_000,
     });
 
-    console.log("checkoutTest", { theme, endpoint: __CHECKOUT_ENDPOINT__, colors: resolvedColours });
+    console.log("checkoutTest", { theme, endpoint: __CHECKOUT_ENDPOINT__, colors });
 
     await Tebex.checkout.launch(createBasketIdent);
 }
@@ -74,7 +63,6 @@ addEventListener("load", function (e) {
 
     setupCheckoutThemeForm();
     Coloris({ el: "[data-coloris]", alpha: false, format: "auto" });
-    applyCheckoutPreset("midnight");
 
     Tebex.checkout.on("open", () => {
         console.log("checkout opened");

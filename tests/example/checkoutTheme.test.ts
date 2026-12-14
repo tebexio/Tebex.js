@@ -1,0 +1,66 @@
+import { describe, test, expect, beforeEach, afterEach } from "vitest";
+
+import indexHtml from "../../example/index.html?raw";
+// @ts-ignore - plain JS module from the example site
+import { readCheckoutForm, setupCheckoutThemeForm } from "../../example/checkout-theme.js";
+
+function mountCheckoutDemo() {
+    const page = new DOMParser().parseFromString(indexHtml, "text/html");
+    document.body.append(page.querySelector(".checkout-demo"));
+    setupCheckoutThemeForm();
+}
+
+function clickButton(label: string) {
+    const button = Array.from(document.querySelectorAll<HTMLButtonElement>(".checkout-demo button"))
+        .find((el) => el.textContent.trim() === label);
+    button.click();
+}
+
+function fillColour(name: string, value: string) {
+    const row = document.querySelector(`.checkout-demo .colour-row[data-name="${ name }"]`);
+    row.querySelector<HTMLInputElement>("input[type=text]").value = value;
+}
+
+function visibleColourNames() {
+    return Array.from(document.querySelectorAll<HTMLElement>(".checkout-demo .colour-row"))
+        .filter((row) => row.checkVisibility())
+        .map((row) => row.dataset.name);
+}
+
+describe("Example checkout theme form", () => {
+
+    beforeEach(mountCheckoutDemo);
+
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    test("Selects Dark by default and sends no colours", () => {
+        expect(readCheckoutForm()).toEqual({ theme: "dark", colors: [] });
+    });
+
+    test("Clicking a mode marks only that mode as selected", () => {
+        clickButton("Light");
+
+        const pressed = Array.from(document.querySelectorAll(".checkout-demo [aria-pressed=true]"))
+            .map((el) => el.textContent.trim());
+        expect(pressed).toEqual(["Light"]);
+        expect(readCheckoutForm().theme).toBe("light");
+    });
+
+    test("Shows only primary and secondary colour inputs, without checkboxes", () => {
+        expect(visibleColourNames()).toEqual(["primary", "secondary"]);
+        expect(document.querySelector(".checkout-demo .colour-row input[type=checkbox]")).toBeNull();
+    });
+
+    test("Sends only the filled-in colours", () => {
+        fillColour("secondary", " #22D3EE ");
+
+        expect(readCheckoutForm().colors).toEqual([{ name: "secondary", color: "#22D3EE" }]);
+    });
+
+    test("Has no preset buttons or theme select", () => {
+        expect(document.querySelector(".checkout-demo [data-preset]")).toBeNull();
+        expect(document.querySelector(".checkout-demo select")).toBeNull();
+    });
+});

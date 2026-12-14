@@ -35,25 +35,10 @@
                 <h2>The all-in-one monetization platform designed to grow your game's revenue</h2>
                 <h3>No hidden fees, 3-day payouts & chargeback insurance.</h3>
                 <div class="panel">
-                    <div class="presets">
-                        <span>Presets</span>
-                        <div class="preset-buttons">
-                            <button type="button" data-preset="midnight">Midnight</button>
-                            <button type="button" data-preset="webstore">Webstore (primary + secondary)</button>
-                            <button type="button" data-preset="outdoors">Outdoors (all names, mixed formats)</button>
-                            <button type="button" data-preset="none">None</button>
-                        </div>
-                    </div>
-                    <div class="config">
-                        <div class="form-input">
-                            <span>Theme</span>
-                            <select class="popup-theme">
-                                <option value="default">Default</option>
-                                <option value="auto">Auto</option>
-                                <option value="light">Light</option>
-                                <option value="dark">Dark</option>
-                            </select>
-                        </div>
+                    <div class="toggle-buttons" role="group" aria-label="Theme">
+                        <button type="button" data-mode="dark" aria-pressed="true">Dark</button>
+                        <button type="button" data-mode="light" aria-pressed="false">Light</button>
+                        <button type="button" data-mode="custom" aria-pressed="false">Custom</button>
                     </div>
                     <div class="colour-rows"></div>
                     <div class="open">

@@ -195,30 +195,25 @@ button, a.button {
 .text-center {
     text-align:center;
 }
-.presets {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: start;
-    gap: 12px;
-    margin-top: 15px;
-}
-.presets > span {
-    line-height: 38px;
-}
-.preset-buttons {
+.toggle-buttons {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    margin: 15px 0;
 }
-.preset-buttons button {
+.toggle-buttons button {
     height: 38px;
     margin: 0;
     font-size: 14px;
     background: transparent;
     color: #41c4c3;
 }
-.preset-buttons button:hover {
+.toggle-buttons button:hover {
     background: rgba(65, 196, 195, 0.15);
+}
+.toggle-buttons button[aria-pressed="true"] {
+    background: #41c4c3;
+    color: #000;
 }
 .colour-rows {
     display: grid;
@@ -228,12 +223,9 @@ button, a.button {
 }
 .colour-row {
     display: grid;
-    grid-template-columns: auto 110px 1fr;
+    grid-template-columns: 110px 1fr;
     align-items: center;
     gap: 8px;
-}
-.colour-row input[type="checkbox"] {
-    accent-color: #41c4c3;
 }
 .colour-row input[type="text"] {
     width: 100%;
@@ -266,7 +258,7 @@ button, a.button {
     padding: 20px;
 }
 .panel .config:first-child .form-input,
-.panel .presets:first-child {
+.panel .toggle-buttons:first-child {
     margin-top: 0;
 }
 .panel .open button,
