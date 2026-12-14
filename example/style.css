@@ -227,6 +227,9 @@ button, a.button {
     align-items: center;
     gap: 8px;
 }
+.colour-row[hidden] {
+    display: none;
+}
 .colour-row input[type="text"] {
     width: 100%;
     height: 34px;

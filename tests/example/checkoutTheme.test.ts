@@ -59,6 +59,49 @@ describe("Example checkout theme form", () => {
         expect(readCheckoutForm().colors).toEqual([{ name: "secondary", color: "#22D3EE" }]);
     });
 
+    test("Custom shows the extra colour inputs below primary and secondary", () => {
+        clickButton("Custom");
+
+        expect(visibleColourNames()).toEqual([
+            "primary", "secondary", "background", "surface", "surface-variant", "fields", "field-border",
+        ]);
+    });
+
+    test("Custom sends the default theme with every filled-in colour", () => {
+        clickButton("Custom");
+        fillColour("primary", "#8B5CF6");
+        fillColour("surface", "#15151F");
+
+        expect(readCheckoutForm()).toEqual({
+            theme: "default",
+            colors: [
+                { name: "primary", color: "#8B5CF6" },
+                { name: "surface", color: "#15151F" },
+            ],
+        });
+    });
+
+    test("Switching back from Custom hides the extras and stops sending them, keeping their values", () => {
+        clickButton("Custom");
+        fillColour("background", "#0B0B12");
+        clickButton("Light");
+
+        expect(visibleColourNames()).toEqual(["primary", "secondary"]);
+        expect(readCheckoutForm().colors).toEqual([]);
+
+        clickButton("Custom");
+        expect(readCheckoutForm().colors).toEqual([{ name: "background", color: "#0B0B12" }]);
+    });
+
+    test("Never offers the status colours", () => {
+        clickButton("Custom");
+        const names = Array.from(document.querySelectorAll<HTMLElement>(".checkout-demo .colour-row"))
+            .map((row) => row.dataset.name);
+
+        for (const status of ["success", "warning", "error", "green", "red"])
+            expect(names).not.toContain(status);
+    });
+
     test("Has no preset buttons or theme select", () => {
         expect(document.querySelector(".checkout-demo [data-preset]")).toBeNull();
         expect(document.querySelector(".checkout-demo select")).toBeNull();
