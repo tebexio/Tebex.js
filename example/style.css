@@ -215,6 +215,12 @@ button, a.button {
     background: #41c4c3;
     color: #000;
 }
+.toggle-buttons [data-rounded="soft"] {
+    border-radius: 8px;
+}
+.toggle-buttons [data-rounded="round"] {
+    border-radius: 24px;
+}
 .colour-rows {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
