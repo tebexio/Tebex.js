@@ -5,7 +5,7 @@ import "./webComponents";
  * Current Tebex.js package version
  */
 export declare const version: string;
-export type { TebexTheme } from "./common";
+export type { TebexTheme, TebexRounded } from "./common";
 /**
  * Tebex checkout API
  */

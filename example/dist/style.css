@@ -195,3 +195,82 @@ button, a.button {
 .text-center {
     text-align:center;
 }
+.toggle-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 15px 0;
+}
+.toggle-buttons button {
+    height: 38px;
+    margin: 0;
+    font-size: 14px;
+    background: transparent;
+    color: #41c4c3;
+}
+.toggle-buttons button:hover {
+    background: rgba(65, 196, 195, 0.15);
+}
+.toggle-buttons button[aria-pressed="true"] {
+    background: #41c4c3;
+    color: #000;
+}
+.toggle-buttons [data-rounded="soft"] {
+    border-radius: 8px;
+}
+.toggle-buttons [data-rounded="round"] {
+    border-radius: 24px;
+}
+.colour-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px 20px;
+    margin-bottom: 10px;
+}
+.colour-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    align-items: center;
+    gap: 8px;
+}
+.colour-row[hidden] {
+    display: none;
+}
+.colour-row input[type="text"] {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border: 1px solid #c5c5c5;
+    border-radius: 2px;
+    color: #0e1010;
+    font: inherit;
+}
+.colour-row .clr-field {
+    width: 100%;
+}
+.colour-row .clr-field button {
+    background: none;
+    border: 0;
+    height: 100%;
+}
+@media (max-width: 991px) {
+    .container {
+        padding: 32px 20px;
+    }
+}
+.panel {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(14, 16, 16, 0.65);
+    backdrop-filter: blur(6px);
+    padding: 20px;
+}
+.panel .config:first-child .form-input,
+.panel .toggle-buttons:first-child {
+    margin-top: 0;
+}
+.panel .open button,
+.panel .open a.button {
+    margin-bottom: 0;
+}

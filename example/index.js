@@ -1,33 +1,34 @@
-let ident = null;
+import { readCheckoutForm, setupCheckoutThemeForm } from "./checkout-theme.js";
 
-window.launchCheckout = function launchCheckout() {
-    const colorInputs = Array.from(document.querySelectorAll(".checkout-demo .color-selections"));
-    const colors = [];
+async function createBasketIdent() {
+    const response = await fetch("/token");
+    const data = await response.json();
+    return data.ident;
+}
 
-    colorInputs.forEach(el => {
-        if (!el.value) return;
-        colors.push({
-            name: el.name,
-            color: el.value,
-        });
-    });
-
-    const themeInput = document.querySelector(".checkout-demo .popup-theme");
-    const theme = themeInput?.value ?? "default";
-
+/**
+ * Launch the checkout with the given theme, corner style and colours ([{ name, color }]), also callable from the console.
+ */
+async function checkoutTest({ theme = "default", rounded, colors = [] } = {}) {
+    Tebex.checkout.destroy();
     Tebex.checkout.init({
-        theme: theme,
-        colors: colors,
+        theme,
+        rounded,
+        colors,
         endpoint: __CHECKOUT_ENDPOINT__,
         defaultPaymentMethod: "paypal",
         launchTimeout: 20_000,
     });
 
-    Tebex.checkout.launch(async () => {
-        const response = await fetch("/token")
-        const data = await response.json();
-        return data.ident;
-    });
+    console.log("checkoutTest", { theme, rounded, endpoint: __CHECKOUT_ENDPOINT__, colors });
+
+    await Tebex.checkout.launch(createBasketIdent);
+}
+
+window.checkoutTest = checkoutTest;
+
+window.launchCheckout = function launchCheckout() {
+    return checkoutTest(readCheckoutForm());
 }
 
 window.launchPortal = function launchPortal() {
@@ -60,6 +61,9 @@ addEventListener("load", function (e) {
         .getElementById("loading-container")
         ?.classList.remove("hide");
     document.getElementById("loading-spinner")?.classList.add("hide");
+
+    setupCheckoutThemeForm();
+    Coloris({ el: "[data-coloris]", alpha: false, format: "auto" });
 
     Tebex.checkout.on("open", () => {
         console.log("checkout opened");

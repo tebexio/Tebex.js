@@ -223,6 +223,18 @@
     };
 
     /**
+     * Converts a width and height into the whole-number px or % strings that zoid accepts, throwing if either is invalid.
+     * @internal
+     */
+    const toZoidDimensions = (width, height) => {
+        const dimensions = { width: toCssString(width), height: toCssString(height) };
+        assert(isZoidDimension(dimensions.width), `invalid width "${width}" - must be a whole number, or a px or % string`);
+        assert(isZoidDimension(dimensions.height), `invalid height "${height}" - must be a whole number, or a px or % string`);
+        return dimensions;
+    };
+    const toCssString = (value) => isString(value) ? value : `${value}px`;
+    const isZoidDimension = (value) => /^[0-9]+(px|%)$/.test(value);
+    /**
      * @internal
      */
     const nextFrame = async () => new Promise((resolve) => {
@@ -12246,6 +12258,12 @@
       }
     });
 
+    const ROUNDED_NAMES = [
+        "sharp",
+        "soft",
+        "round"
+    ];
+
     var styles = ".tebex-js-lightbox{all:unset;zoom:1;forced-color-adjust:none;position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:var(--tebex-js-z-index,9999999);background:var(--tebex-js-lightbox-bg,rgba(0,0,0,.8));opacity:0;transition-property:opacity;transition-duration:var(--tebex-js-duration,.4s);transition-timing-function:var(--tebex-js-timing,ease);will-change:opacity;display:flex;justify-content:center;align-items:center;user-select:none;-webkit-user-select:none;-moz-user-select:none;}.tebex-js-lightbox--visible{opacity:1;}.tebex-js-lightbox__holder{display:block;border:0;overflow:hidden;border-radius:5px;}.tebex-js-lightbox__holder > div{display:block!important;}";
 
     var spinnerStyles = ".tebex-js-spinner{position:fixed;max-height:60vmin;max-width:60vmin;height:40px;width:40px;top:50%;left:50%;box-sizing:border-box;border:3px solid rgba(0,0,0,.2);border-top-color:#FFF;border-radius:100%;animation:tebex-js-spinner-rotation .7s infinite linear;}@keyframes tebex-js-spinner-rotation{from{transform:translateX(-50%) translateY(-50%) rotate(0deg);}to{transform:translateX(-50%) translateY(-50%) rotate(359deg);}}";
@@ -12355,9 +12373,8 @@
      */
     const navigate = (url) => window.location.assign(url);
 
-    var _Checkout_instances, _Checkout_didRender, _Checkout_onRender, _Checkout_resolveIdentFromCallback, _Checkout_openMobilePopupWithCallback, _Checkout_resolveLocale, _Checkout_resolveTheme, _Checkout_resolveColors, _Checkout_resolvePopupOnMobile, _Checkout_resolveEndpoint, _Checkout_resolveCloseOnClickOutside, _Checkout_resolveCloseOnEsc, _Checkout_resolveCloseOnPaymentComplete, _Checkout_resolveDefaultPaymentMethod, _Checkout_resolveLaunchTimeout, _Checkout_onRequestLightboxClose, _Checkout_showLightbox, _Checkout_createComponentFactory, _Checkout_createComponentInstance;
-    const DEFAULT_WIDTH$1 = "800px";
-    const DEFAULT_HEIGHT$1 = "760px";
+    var _Checkout_instances, _Checkout_didRender, _Checkout_onRender, _Checkout_resolveIdentFromCallback, _Checkout_openMobilePopupWithCallback, _Checkout_resolveLocale, _Checkout_resolveTheme, _Checkout_resolveRounded, _Checkout_resolveColors, _Checkout_resolvePopupOnMobile, _Checkout_resolveEndpoint, _Checkout_resolveCloseOnClickOutside, _Checkout_resolveCloseOnEsc, _Checkout_resolveCloseOnPaymentComplete, _Checkout_resolveDefaultPaymentMethod, _Checkout_resolveLaunchTimeout, _Checkout_onRequestLightboxClose, _Checkout_showLightbox, _Checkout_createComponentFactory, _Checkout_createComponentInstance;
+    const DEFAULT_DIMENSIONS$1 = { width: "800px", height: "760px" };
     const THEME_NAMES$1 = [
         "auto",
         "default",
@@ -12392,6 +12409,7 @@
             _Checkout_instances.add(this);
             this.locale = null;
             this.theme = "default";
+            this.rounded = undefined;
             this.colors = [];
             this.closeOnClickOutside = false;
             this.closeOnEsc = false;
@@ -12419,6 +12437,7 @@
             this.ident = options.ident;
             this.locale = __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_resolveLocale).call(this, options) ?? this.locale;
             this.theme = __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_resolveTheme).call(this, options) ?? this.theme;
+            this.rounded = __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_resolveRounded).call(this, options) ?? this.rounded;
             this.colors = __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_resolveColors).call(this, options) ?? this.colors;
             this.popupOnMobile = __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_resolvePopupOnMobile).call(this, options) ?? this.popupOnMobile;
             this.endpoint = __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_resolveEndpoint).call(this, options) ?? this.endpoint;
@@ -12453,12 +12472,14 @@
         async launch(callback) {
             if (!callback)
                 assert(this.ident && isString(this.ident), "A basket ident must be set via init() before calling launch() without a callback");
+            if (this.isOpen)
+                this.destroy();
             // The user is on mobile, launch as a popup in a new window (unless popupOnMobile is false)
-            if (!this.popupOnMobile && isMobile(DEFAULT_WIDTH$1, DEFAULT_HEIGHT$1)) {
+            if (!this.popupOnMobile && isMobile(DEFAULT_DIMENSIONS$1.width, DEFAULT_DIMENSIONS$1.height)) {
                 if (callback)
                     await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_openMobilePopupWithCallback).call(this, callback);
                 else
-                    await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentInstance).call(this, document.body, true);
+                    await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentInstance).call(this, document.body, true, DEFAULT_DIMENSIONS$1);
                 this.isOpen = true;
                 this.emitter.emit("open");
                 return;
@@ -12498,10 +12519,10 @@
             // Zoid requires that elements are already in the page, otherwise it throws a confusing error.
             assert(isInDocument(element), "Target element must already be inserted into the page before it can be used");
             assert(this.ident && isString(this.ident), "The render method must be called after the checkout has been initialized with an ident");
-            width = isString(width) ? width : `${width}px`;
-            height = isString(height) ? height : `${height}px`;
-            __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentFactory).call(this, width, height);
-            await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentInstance).call(this, element, popupOnMobile && isMobile(width, height));
+            const dimensions = toZoidDimensions(width, height);
+            if (this.isOpen)
+                this.destroy();
+            await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentInstance).call(this, element, popupOnMobile && isMobile(dimensions.width, dimensions.height), dimensions);
             this.isOpen = true;
             this.emitter.emit("open");
         }
@@ -12559,7 +12580,7 @@
             navigate(this.endpoint + "/" + this.ident);
             return;
         }
-        await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentInstance).call(this, document.body, true, preOpenedWin ?? undefined);
+        await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentInstance).call(this, document.body, true, DEFAULT_DIMENSIONS$1, preOpenedWin);
     }, _Checkout_resolveLocale = function _Checkout_resolveLocale(options) {
         if (isNullOrUndefined(options.locale))
             return null;
@@ -12577,6 +12598,15 @@
             return null;
         }
         return options.theme;
+    }, _Checkout_resolveRounded = function _Checkout_resolveRounded(options) {
+        if (isNullOrUndefined(options.rounded))
+            return null;
+        if (!ROUNDED_NAMES.includes(options.rounded)) {
+            const list = ROUNDED_NAMES.map(n => `"${n}"`).join(", ");
+            warn(`invalid rounded option "${options.rounded}" - must be one of ${list}`);
+            return null;
+        }
+        return options.rounded;
     }, _Checkout_resolveColors = function _Checkout_resolveColors(options) {
         if (isNullOrUndefined(options.colors))
             return null;
@@ -12701,21 +12731,21 @@
         }
         await showPromise;
         // Create the component instance
-        await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentInstance).call(this, this.lightbox.holder, false);
+        await __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentInstance).call(this, this.lightbox.holder, false, DEFAULT_DIMENSIONS$1);
         this.isOpen = true;
         this.emitter.emit("open");
-    }, _Checkout_createComponentFactory = function _Checkout_createComponentFactory(width = DEFAULT_WIDTH$1, height = DEFAULT_HEIGHT$1) {
+    }, _Checkout_createComponentFactory = function _Checkout_createComponentFactory() {
         this.componentFactory = zoid.create({
             tag: "tebex-js-checkout-component",
             url: () => this.endpoint + "/" + this.ident,
+            props: {
+                dimensions: { type: "object", required: true, sendToChild: false },
+            },
             autoResize: {
                 width: false,
                 height: false,
             },
-            dimensions: {
-                width,
-                height,
-            },
+            dimensions: ({ props }) => props.dimensions,
             prerenderTemplate: spinnerRender,
             attributes: {
                 iframe: {
@@ -12723,11 +12753,11 @@
                 },
             },
         });
-    }, _Checkout_createComponentInstance = async function _Checkout_createComponentInstance(container, popup, preOpenedWindow) {
+    }, _Checkout_createComponentInstance = async function _Checkout_createComponentInstance(container, popup, dimensions, preOpenedWindow) {
         const url = new URL(window.location.href);
         if (!this.componentFactory)
             __classPrivateFieldGet(this, _Checkout_instances, "m", _Checkout_createComponentFactory).call(this);
-        this.zoid = this.componentFactory({
+        const instance = this.componentFactory({
             // Pass a pre-opened window so zoid reuses it instead of calling window.open itself.
             // @ts-ignore — `window` is a valid built-in zoid prop but not reflected types
             ...(preOpenedWindow ? { window: preOpenedWindow } : {}),
@@ -12738,11 +12768,14 @@
             closeOnPaymentComplete: this.closeOnPaymentComplete,
             defaultPaymentMethod: this.defaultPaymentMethod,
             theme: this.theme,
+            rounded: this.rounded,
             onOpenWindow: (url) => {
                 window.open(url);
             },
             onClosePopup: async () => {
-                await this.zoid.close();
+                await instance.close();
+                if (instance !== this.zoid)
+                    return;
                 if (this.lightbox)
                     await this.lightbox.hide();
                 this.isOpen = false;
@@ -12761,8 +12794,10 @@
             path: url.pathname,
             params: url.search,
             version: "1.11.1",
+            dimensions,
         });
-        await this.zoid.renderTo(window, container, popup ? "popup" : "iframe");
+        this.zoid = instance;
+        await instance.renderTo(window, container, popup ? "popup" : "iframe");
         __classPrivateFieldSet(this, _Checkout_didRender, true, "f");
         if (__classPrivateFieldGet(this, _Checkout_onRender, "f"))
             __classPrivateFieldGet(this, _Checkout_onRender, "f").call(this);
@@ -12793,8 +12828,7 @@
         "fields",
         "field-border",
     ];
-    const DEFAULT_WIDTH = "800px";
-    const DEFAULT_HEIGHT = "760px";
+    const DEFAULT_DIMENSIONS = { width: "800px", height: "760px" };
     class Portal {
         constructor() {
             _Portal_instances.add(this);
@@ -12849,8 +12883,10 @@
          * On desktop, the panel will launch in a "lightbox" mode that covers the screen. On mobile, it will be opened as a new page.
          */
         async launch() {
-            if (!this.popupOnMobile && isMobile(DEFAULT_WIDTH, DEFAULT_HEIGHT)) {
-                await __classPrivateFieldGet(this, _Portal_instances, "m", _Portal_createComponentInstance).call(this, document.body, true);
+            if (this.isOpen)
+                this.destroy();
+            if (!this.popupOnMobile && isMobile(DEFAULT_DIMENSIONS.width, DEFAULT_DIMENSIONS.height)) {
+                await __classPrivateFieldGet(this, _Portal_instances, "m", _Portal_createComponentInstance).call(this, document.body, true, DEFAULT_DIMENSIONS);
                 this.isOpen = true;
                 this.emitter.emit("open");
                 return;
@@ -12888,10 +12924,10 @@
         async render(element, width, height, popupOnMobile = this.popupOnMobile) {
             // Zoid requires that elements are already in the page, otherwise it throws a confusing error.
             assert(isInDocument(element), "Target element must already be inserted into the page before it can be used");
-            width = isString(width) ? width : `${width}px`;
-            height = isString(height) ? height : `${height}px`;
-            __classPrivateFieldGet(this, _Portal_instances, "m", _Portal_createComponentFactory).call(this, width, height);
-            await __classPrivateFieldGet(this, _Portal_instances, "m", _Portal_createComponentInstance).call(this, element, popupOnMobile && isMobile(width, height));
+            const dimensions = toZoidDimensions(width, height);
+            if (this.isOpen)
+                this.destroy();
+            await __classPrivateFieldGet(this, _Portal_instances, "m", _Portal_createComponentInstance).call(this, element, popupOnMobile && isMobile(dimensions.width, dimensions.height), dimensions);
             this.isOpen = true;
             this.emitter.emit("open");
         }
@@ -13038,21 +13074,21 @@
             closeHandler: __classPrivateFieldGet(this, _Portal_onRequestLightboxClose, "f")
         });
         await this.lightbox.show();
-        await __classPrivateFieldGet(this, _Portal_instances, "m", _Portal_createComponentInstance).call(this, this.lightbox.holder, false);
+        await __classPrivateFieldGet(this, _Portal_instances, "m", _Portal_createComponentInstance).call(this, this.lightbox.holder, false, DEFAULT_DIMENSIONS);
         this.isOpen = true;
         this.emitter.emit("open");
-    }, _Portal_createComponentFactory = function _Portal_createComponentFactory(width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT) {
+    }, _Portal_createComponentFactory = function _Portal_createComponentFactory() {
         this.componentFactory = zoid.create({
             tag: "tebex-js-portal-component",
             url: () => this.endpoint,
+            props: {
+                dimensions: { type: "object", required: true, sendToChild: false },
+            },
             autoResize: {
                 width: false,
                 height: false,
             },
-            dimensions: {
-                width,
-                height,
-            },
+            dimensions: ({ props }) => props.dimensions,
             prerenderTemplate: spinnerRender,
             attributes: {
                 iframe: {
@@ -13060,11 +13096,11 @@
                 },
             },
         });
-    }, _Portal_createComponentInstance = async function _Portal_createComponentInstance(container, popup) {
+    }, _Portal_createComponentInstance = async function _Portal_createComponentInstance(container, popup, dimensions) {
         const url = new URL(window.location.href);
         if (!this.componentFactory)
             __classPrivateFieldGet(this, _Portal_instances, "m", _Portal_createComponentFactory).call(this);
-        this.zoid = this.componentFactory({
+        const instance = this.componentFactory({
             token: this.token,
             locale: this.locale,
             colors: this.colors,
@@ -13076,7 +13112,9 @@
                 window.open(url);
             },
             onClosePopup: async () => {
-                await this.zoid.close();
+                await instance.close();
+                if (instance !== this.zoid)
+                    return;
                 if (this.lightbox)
                     await this.lightbox.hide();
                 this.isOpen = false;
@@ -13089,8 +13127,10 @@
             path: url.pathname,
             params: url.search,
             version: "1.11.1",
+            dimensions,
         });
-        await this.zoid.renderTo(window, container, popup ? "popup" : "iframe");
+        this.zoid = instance;
+        await instance.renderTo(window, container, popup ? "popup" : "iframe");
         __classPrivateFieldSet(this, _Portal_didRender, true, "f");
         if (__classPrivateFieldGet(this, _Portal_onRender, "f"))
             __classPrivateFieldGet(this, _Portal_onRender, "f").call(this);

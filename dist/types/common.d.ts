@@ -1,9 +1,14 @@
 export declare const THEME_NAMES: readonly ["auto", "default", "light", "dark"];
+export declare const ROUNDED_NAMES: readonly ["sharp", "soft", "round"];
 export declare const COLOR_NAMES: readonly ["primary", "secondary", "background", "surface", "surface-variant", "success", "warning", "error", "green", "red", "fields", "field-border"];
 /**
  * Theme preset for the embedded Tebex UI.
  */
 export type TebexTheme = typeof THEME_NAMES[number];
+/**
+ * Corner rounding for the embedded Tebex UI.
+ */
+export type TebexRounded = typeof ROUNDED_NAMES[number];
 /**
  * Color name used for theming embedded Tebex UI.
  */

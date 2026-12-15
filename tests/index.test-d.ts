@@ -15,7 +15,8 @@ import tebex, {
     type PortalEvent,
     type PortalEventMap,
     type PortalZoidProps,
-    type TebexTheme
+    type TebexTheme,
+    type TebexRounded
 } from "../src/index";
 import { TebexColorDefinition } from "../src/common";
 
@@ -43,6 +44,7 @@ describe("Typechecks", () => {
             expectTypeOf<CheckoutOptions>().toMatchTypeOf<{
                 ident?: string;
                 theme?: "light" | "dark" | "default" | "auto";
+                rounded?: "sharp" | "soft" | "round";
                 closeOnClickOutside?: boolean;
                 closeOnEsc?: boolean;
                 closeOnPaymentComplete?: boolean;
@@ -107,6 +109,10 @@ describe("Typechecks", () => {
             expectTypeOf<TebexTheme>().toMatchTypeOf<"light" | "dark" | "default" | "auto">();
         });
 
+        test("TebexRounded", () => {
+            expectTypeOf<TebexRounded>().toEqualTypeOf<"sharp" | "soft" | "round">();
+        });
+
         test("CheckoutZoidProps", () => {
             expectTypeOf<CheckoutZoidProps>().toBeObject();
             expectTypeOf<CheckoutZoidProps>().toMatchTypeOf<{
@@ -133,6 +139,7 @@ describe("Typechecks", () => {
                 closeOnPaymentComplete: boolean;
                 defaultPaymentMethod?: string;
                 theme: "light" | "dark" | "default" | "auto";
+                rounded?: "sharp" | "soft" | "round";
                 onOpenWindow: (url: string) => void;
                 onClosePopup: () => Promise<void>;
                 onPaymentComplete: (e: any) => void;

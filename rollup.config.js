@@ -149,7 +149,9 @@ export default [
                 }"`,
             }),
             copy({
-                targets: [{ src: ["./example/*", '!./example/*.html', '!./example/index.js', '!./example/dist'], dest: exampleDist }],
+                targets: [
+                    { src: ["./example/*", '!./example/*.html', '!./example/index.js', '!./example/checkout-theme.js', '!./example/dist'], dest: exampleDist },
+                ],
             }),
             htmlTemplate({
                 template: "example/index.html",
@@ -173,6 +175,8 @@ export default [
                         .map((route) => ({
                             from: `/${route}`,
                             to: `http://localhost:8787/${route}`,
+                            // Basket creation against a local headless API can outlast the 10s proxy default
+                            opts: { http: { requestOptions: { timeout: 30_000 } } },
                         })),
                     // We silence the default rollup server + wrangler console output
                     onListen: (server) => {
